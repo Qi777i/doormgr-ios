@@ -1,32 +1,21 @@
 # DoorMgr · iOS 原生门禁
 
-> **项目公告 / V1.1 原生液态玻璃改版**
+> **项目公告 / V1.1 液态玻璃改版**
 >
-> 一个只做“开锁”的原生 iOS 门禁小工具。**纯黑背景 + iOS 26 系统原生 Liquid Glass + 白色文字与最小状态点**；首页是门禁列表，点进某个门禁后才出现开锁和辅助操作。
->
-> - 仓库（Public）：<https://github.com/Qi777i/doormgr-ios>
-> - 液态玻璃实现参考：本地拆包分析 `Awe_1.1.1.ipa`（`com.huami.awe`）
+> 一个只做“开锁”的 iOS 门禁APP。需自备桥接、模拟后端只用于演示、协议和源码可自行抓取/对接。
 > - 平台：iPhone / **iOS 26.0+** / 原生 SwiftUI
-> - Bundle ID：`com.q7.doormgr`，桌面显示名：`DoorMgr`
-> - 当前版本：`V1.1 (1)`，后续按 `V1.2 / V1.3 …` 小数点递增迭代
-> - 产物：GitHub Actions 在 **macOS 26 Intel + Xcode 26.6** 自动构建的**未签名 IPA**，需要用自己的 Apple ID 重签安装
 
 ---
 
 ## 一、V1.1 改版重点
 
-1. **不再伪造液态玻璃**
+1. **修复液态玻璃**
    - 删除上一版的 `ultraThinMaterial`、自绘渐变、彩色玻璃、发光阴影和假高光；
    - 删除蓝紫/青/粉渐变背景与彩色卡片；
    - 所有玻璃控件改用 iOS 26 SwiftUI 原生 `.glassEffect(.regular.interactive(), in: ...)`；
    - 背景改为纯黑 `Color.black`，文字只用白色与灰白，控制按钮只用系统中性玻璃。
 
-2. **按 Awe 的写法实现**
-   - 拆包 `Awe_1.1.1.ipa` 后确认其二进制调用 `SwiftUI.glassEffect(_:in:)`、`Glass.regular.interactive()`、`GlassEffectContainer(spacing:content:)`、`GlassButtonStyle` / `GlassProminentButtonStyle`；
-   - 它最低系统为 iOS 26.0，不是 WebGL、不是 React、不是自绘 Material；
-   - 本项目直接使用同一套系统 API，并把最低系统提高到 **iOS 26.0**，由 Xcode 26 编译。
-
-3. **界面形态改成 Awe 式极简**
+2. **界面形态改成极简**
    - 首页：左上圆形玻璃设置按钮，右上玻璃胶囊（刷新全部 + 日志），下面是巨大的白色 `Doors` 标题；
    - 每个门禁是纯黑背景上的一行：左侧玻璃圆形锁图标、门禁名、绿色小圆点 + `Online` 状态、右侧灰色箭头；不再用彩色卡片包整行；
    - 详情页：左上返回圆形玻璃，右上胶囊（刷新 + 编辑），大标题 + 状态，玻璃胶囊主按钮，2×2 玻璃操作块，连接信息为纯文本行；
@@ -112,36 +101,7 @@
 
 ---
 
-## 四、原生液态玻璃实现（以 Awe 1.1.1 为准）
 
-### 4.1 Awe 拆包结论
-
-对 `Awe_1.1.1.ipa`（Bundle ID `com.huami.awe`，版本 1.1.1）的解包结果：
-
-- 原生 SwiftUI App，最低系统 `MinimumOSVersion = 26.0`；
-- 编译信息：`DTPlatformVersion = 27.2`、`DTXcode = 2720`、`DTSDKName = iphoneos27.2`；
-- 二进制包含 `SwiftUI.glassEffect(_:in:)`、`Glass.regular`、`Glass.interactive()`、`GlassEffectContainer(spacing:content:)`、`GlassButtonStyle`、`GlassProminentButtonStyle`；
-- 玻璃形状主要是 `Capsule`、`Circle` 与 `RoundedRectangle`；
-- 未发现自绘 WebGL、fake `Material` 或渐变玻璃组件；
-- 视觉语言：纯黑背景、白色文字、系统中性玻璃、极少的绿色/红色状态色。
-
-**以后做这个项目，UI 只能按这条路线：**
-
-```swift
-// 圆形图标按钮
-Image(systemName: "slider.horizontal.3")
-    .frame(width: 48, height: 48)
-    .glassEffect(.regular.interactive(), in: Circle())
-
-// 胶囊分组按钮
-HStack(spacing: 0) { /* icon buttons */ }
-    .glassEffect(.regular.interactive(), in: Capsule())
-
-// 自定义大按钮（原生交互玻璃）
-Button { ... } label: { /* content */ }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: Capsule())
-```
 
 ### 4.2 V1.1 的落地方式
 
@@ -158,16 +118,8 @@ Button { ... } label: { /* content */ }
 | 管理/日志 | 纯黑列表、玻璃圆形图标、白色标题、灰白次要信息、细分隔线 |
 | 状态色 | 只保留 7px 小圆点和少量图标颜色：绿=在线/已开锁，红=失败/离线，橙=进行中/未配置 |
 
-### 4.3 明确禁止再出现的旧实现
 
-- 不再使用 `ultraThinMaterial`、`thinMaterial`、`regularMaterial` 冒充系统玻璃；
-- 不再自绘多层渐变、白色描边、径向高光、彩色外发光或彩色阴影；
-- 不再使用蓝紫/青/粉渐变背景；
-- 不再提供“卡片色调 / 5 种玻璃颜色”选择器；
-- 不再使用 `.design(.rounded)` 的圆体标题；标题使用系统 SF Pro 粗体；
-- 不再使用整张着色卡片包住门禁行/日志行。
-
-### 4.4 版本与系统要求
+### 4.3 版本与系统要求
 
 - `project.yml`：`deploymentTarget.iOS = 26.0`，`IPHONEOS_DEPLOYMENT_TARGET = 26.0`；
 - 构建 runner：`macos-26-intel`；
@@ -437,44 +389,9 @@ curl -i -X POST \
 
 ---
 
-## 九、安装未签名 IPA（Windows + iPhone）
+## 九、构建与仓库结构
 
-GitHub Actions 的 `Build Doors IPA` 运动会产出未签名包。下载并解压 artifact `DoorMgr-unsigned-ipa` 后得到：
-
-- `DoorMgr-unsigned.ipa`
-- `DoorMgr-unsigned.ipa.sha256`
-
-### 9.1 用 Sideloadly 重签（推荐流程）
-
-1. 在 Windows 安装 Sideloadly，以及它需要的 Apple Mobile Device 支持 / iTunes 组件。
-2. 用数据线连接 iPhone，解锁并在手机上点“信任此电脑”。
-3. 打开 Sideloadly，把 `DoorMgr-unsigned.ipa` 拖进去。
-4. 填写你自己的 Apple ID（免费账号即可，不需要付费开发者账号）。
-5. 点 Start，输入 Apple ID 密码 / 双重认证验证码，等待签名安装完成。
-6. 在 iPhone `设置 → 通用 → VPN 与设备管理` 里信任你的开发者证书。
-7. iOS 26 及以上如提示开发者模式，到 `设置 → 隐私与安全性 → 开发者模式` 打开并按提示重启。
-8. 免费 Apple ID 签名通常 **7 天过期**，到期后需要重新签名安装；可用 AltStore / SideStore 续签。
-
-### 9.2 安装后第一次打开
-
-1. App 首次启动会请求本地通知权限，允许后前台也能弹横幅。
-2. 首次连接局域网服务时 iOS 会弹“本地网络”权限，选择允许。
-3. 进入首页 → 点“1号门禁”卡片 → 右上角编辑 / “编辑配置”。
-4. 填桥接地址、令牌、门禁 ID，保存。
-5. 回详情页：会先自动读取状态；点“开锁”发送一次请求。
-6. 在 `开锁日志` 里查看成功/失败、HTTP 状态、耗时。
-
-### 9.3 为什么不是已签名 IPA？
-
-- 签名需要你的 Apple Developer 证书 / 描述文件 / 私钥；
-- 仓库和 Actions 没有、也不应该包含这些敏感凭据；
-- 所以工作流只做无签名 Release 构建，把 `Payload/DoorMgr.app` 打成 IPA。
-
----
-
-## 十、构建与仓库结构
-
-### 10.1 仓库里有什么
+### 9.1 仓库里有什么
 
 ```text
 doormgr-ios/
@@ -510,7 +427,7 @@ doormgr-ios/
 >
 > 本地开发目录和 bundle 内根目录相同，因此本地 `doormgr_ios/README.md` 与仓库根 `README.md` 内容一致。
 
-### 10.2 本地构建（需要 macOS 26 + Xcode 26）
+### 9.2 本地构建（需要 macOS 26 + Xcode 26）
 
 ```bash
 cd doormgr_ios
@@ -537,7 +454,7 @@ xcodebuild \
   build
 ```
 
-### 10.3 GitHub Actions 自动构建
+### 9.3 GitHub Actions 自动构建
 
 `Build Doors IPA` 工作流：
 
@@ -557,7 +474,7 @@ xcodebuild \
 - push 到 `main` 且改动包含 `doormgr-ios-bundle.zip` 或构建工作流；
 - 或到仓库 Actions 页面手动 `Run workflow`。
 
-### 10.4 更新 bundle 的流程
+### 9.4 更新 bundle 的流程
 
 1. 本地修改 `doormgr_ios/` 源码；
 2. 把 `doormgr_ios/` 里的 `project.yml`、`DoorMgr/`、`bridge/`、`README.md` 等打包成 zip（不要把 `.github`、`liquid_glass_*` 参考文件打进去；zip 根目录要能直接看到 `project.yml`）；
@@ -567,9 +484,9 @@ xcodebuild \
 
 ---
 
-## 十一、通知、日志与结果细节
+## 十、通知、日志与结果细节
 
-### 11.1 本地通知
+### 10.1 本地通知
 
 - 使用 `UNUserNotificationCenter`，启动时请求 `.alert / .sound / .badge`；
 - 每次开锁成功/失败后立即发一条本地通知（`trigger: nil`）；
@@ -578,7 +495,7 @@ xcodebuild \
 - 失败内容：标题“开锁失败”，正文“原因：<具体原因>”；
 - 如果用户拒绝通知权限，App 内结果横幅、日志、触觉仍然正常工作。
 
-### 11.2 日志字段
+### 10.2 日志字段
 
 ```swift
 struct DoorLog: Identifiable, Codable, Equatable {
@@ -602,7 +519,7 @@ struct DoorLog: Identifiable, Codable, Equatable {
 - 只读状态刷新**不写开锁日志**，只有“开锁”尝试会写；
 - 清空操作不可恢复。
 
-### 11.3 结果横幅
+### 10.3 结果横幅
 
 详情页在最近一次开锁后显示玻璃横幅：
 
@@ -612,7 +529,7 @@ struct DoorLog: Identifiable, Codable, Equatable {
 
 ---
 
-## 十二、安全与隐私
+## 十一、安全与隐私
 
 - **无第三方 SDK、无统计、无广告、无账号、无云同步**。
 - App 只主动访问你在门禁配置里填写的地址。
@@ -628,7 +545,7 @@ struct DoorLog: Identifiable, Codable, Equatable {
 
 ---
 
-## 十三、真实磁力锁还需要什么？
+## 十二、真实磁力锁还需要什么？
 
 当前 App → Bridge(mock) 的完整链路已通，但 **Bridge → 真实门禁/磁力锁仍未接**。现实有两种方案：
 
@@ -641,7 +558,7 @@ App 点一次“开锁”只发一次 HTTP 请求；**延时和自动复锁必�
 
 ---
 
-## 十四、常见问题（FAQ）
+## 十三、常见问题（FAQ）
 
 **Q1：为什么首页没有开锁按钮？**
 A：这是刻意设计。首页负责选门禁，门禁行只是入口；点进去才出现该门禁的操作按钮。这样可管理很多门禁，也减少误触。
@@ -687,7 +604,7 @@ A：iOS 26 SwiftUI 原生 `.glassEffect(.regular.interactive(), in: ...)`，不�
 
 ---
 
-## 十五、已知限制 / 下一步方向
+## 十四、已知限制 / 下一步方向
 
 - 真实 Bridge 到门禁控制器/ESP32 继电器还需按你的硬件补；
 - 令牌改存 Keychain、支持 HTTPS 证书固定、支持多设备同步/加密备份尚未做；
@@ -700,10 +617,7 @@ A：iOS 26 SwiftUI 原生 `.glassEffect(.regular.interactive(), in: ...)`，不�
 
 ---
 
-## 十六、致谢与许可
-
-- 液态玻璃实现参考：用户提供的本地 `Awe_1.1.1.ipa`（`com.huami.awe`）拆包分析；确认使用 iOS 26 SwiftUI 原生 Liquid Glass API。
-- 早期版本曾参考 [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) 的 WebGL 设计概念，但 V1.1 已完全移除相关自绘方案，不再使用其代码或视觉配色。
+## 十五、致谢与许可
 - 本项目为原生 SwiftUI 实现；本仓库自身暂未额外附加 LICENSE 文件，若需再分发/商用请先与仓库所有者确认。
 - 图标使用 SF Symbols；模拟桥接只用 Python 标准库。
 
