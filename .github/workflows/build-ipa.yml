@@ -26,6 +26,7 @@ jobs:
           unzip -q doormgr-ios-bundle.zip -d project
           test -f project/project.yml
           test -f project/DoorMgr/DoorMgrApp.swift
+          ls -la project
 
       - name: Show Xcode version
         run: xcodebuild -version
