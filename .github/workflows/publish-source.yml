@@ -1,0 +1,45 @@
+name: Publish source tree
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "doormgr-ios-bundle.zip"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: doormgr-source-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-source:
+    name: Publish doormgr_ios source mirror
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack bundle into doormgr_ios
+        run: |
+          set -euo pipefail
+          rm -rf doormgr_ios
+          mkdir doormgr_ios
+          unzip -q doormgr-ios-bundle.zip -d doormgr_ios
+          test -f doormgr_ios/project.yml
+          test -f doormgr_ios/DoorMgr/DoorMgrApp.swift
+
+      - name: Commit source mirror
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A doormgr_ios
+          if git diff --cached --quiet; then
+            echo "Source mirror already up to date."
+          else
+            git commit -m "Publish source tree from bundle"
+            git push
+          fi
