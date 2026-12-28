@@ -1,0 +1,76 @@
+name: Build Doors IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "doormgr-ios-bundle.zip"
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract source bundle
+        run: |
+          set -euo pipefail
+          rm -rf project && mkdir project
+          unzip -q doormgr-ios-bundle.zip -d project
+          test -f project/project.yml
+          test -f project/DoorMgr/DoorMgrApp.swift
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned device app
+        working-directory: project
+        run: |
+          set -o pipefail
+          xcodebuild -project DoorMgr.xcodeproj -scheme DoorMgr -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="" build | tee xcodebuild.log
+
+      - name: Package unsigned IPA
+        working-directory: project
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          if [ -z "$APP_PATH" ]; then echo "DoorMgr.app not found" >&2; exit 1; fi
+          rm -rf Payload DoorMgr-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry DoorMgr-unsigned.ipa Payload
+          ls -lh DoorMgr-unsigned.ipa
+          shasum -a 256 DoorMgr-unsigned.ipa | tee DoorMgr-unsigned.ipa.sha256
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoorMgr-unsigned-ipa
+          path: |
+            project/DoorMgr-unsigned.ipa
+            project/DoorMgr-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoorMgr-build-log
+          path: project/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
