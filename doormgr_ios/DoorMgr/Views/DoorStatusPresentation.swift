@@ -2,48 +2,118 @@ import SwiftUI
 
 struct DoorStatusStyle {
     let text: String
+    let detail: String
     let icon: String
-    let color: Color
+    let dot: Color
 }
 
 @MainActor
 extension AppStore {
-    /// Human-readable state shown on a door card and in the detail header.
-    /// "已上锁 / 已消磁" are only shown when the bridge returned a snapshot;
-    /// the app never pretends it knows the hardware state without one.
+    /// Monochrome status presentation. Color is limited to the tiny status dot
+    /// and icon; the glass surfaces themselves always use the system material.
     func statusStyle(for profile: DoorProfile) -> DoorStatusStyle {
-        let tint = profile.resolvedTint.primary
-
         if isSending(profile.id) {
-            return DoorStatusStyle(text: "正在开锁…", icon: "arrow.triangle.2.circlepath", color: tint)
+            return DoorStatusStyle(
+                text: "Opening…",
+                detail: "Sending one unlock request",
+                icon: "arrow.triangle.2.circlepath",
+                dot: Theme.orange
+            )
         }
+
         if isChecking(profile.id) {
-            return DoorStatusStyle(text: "检测中…", icon: "arrow.clockwise", color: tint)
+            return DoorStatusStyle(
+                text: "Checking…",
+                detail: "Reading bridge status",
+                icon: "arrow.clockwise",
+                dot: Theme.secondary
+            )
         }
+
         if let result = lastResult(for: profile.id), !result.success {
-            return DoorStatusStyle(text: "上次失败", icon: "xmark.circle.fill", color: Theme.red)
+            return DoorStatusStyle(
+                text: "Failed",
+                detail: result.detail,
+                icon: "xmark.circle.fill",
+                dot: Theme.red
+            )
         }
-        if statusError(for: profile.id) != nil {
-            return DoorStatusStyle(text: "状态未知", icon: "exclamationmark.triangle.fill", color: Theme.amber)
+
+        if let error = statusError(for: profile.id) {
+            return DoorStatusStyle(
+                text: "Offline",
+                detail: error,
+                icon: "exclamationmark.triangle.fill",
+                dot: Theme.red
+            )
         }
+
         if let snapshot = snapshot(for: profile.id) {
             if snapshot.online == false {
-                return DoorStatusStyle(text: "离线", icon: "wifi.slash", color: Theme.red)
+                return DoorStatusStyle(
+                    text: "Offline",
+                    detail: "The bridge reports this door as offline",
+                    icon: "wifi.slash",
+                    dot: Theme.red
+                )
             }
+
             if snapshot.locked == false {
-                return DoorStatusStyle(text: "已消磁", icon: "lock.open.fill", color: Theme.green)
+                let detail: String
+                if let ms = snapshot.relockInMs, ms > 0 {
+                    let seconds = max(1, Int((Double(ms) / 1000.0).rounded()))
+                    detail = "Unlocked · relocks in about \(seconds)s"
+                } else {
+                    detail = "Unlocked"
+                }
+                return DoorStatusStyle(
+                    text: "Unlocked",
+                    detail: detail,
+                    icon: "lock.open.fill",
+                    dot: Theme.green
+                )
             }
+
             if snapshot.locked == true {
-                return DoorStatusStyle(text: "已上锁", icon: "lock.fill", color: Theme.cyan)
+                return DoorStatusStyle(
+                    text: "Online",
+                    detail: "Online · locked",
+                    icon: "lock.fill",
+                    dot: Theme.green
+                )
             }
-            return DoorStatusStyle(text: "在线", icon: "checkmark.circle.fill", color: Theme.green)
+
+            return DoorStatusStyle(
+                text: "Online",
+                detail: "Online",
+                icon: "checkmark.circle.fill",
+                dot: Theme.green
+            )
         }
+
         if let result = lastResult(for: profile.id), result.success {
-            return DoorStatusStyle(text: "刚刚已开锁", icon: "checkmark.circle.fill", color: Theme.green)
+            return DoorStatusStyle(
+                text: "Online",
+                detail: result.detail,
+                icon: "checkmark.circle.fill",
+                dot: Theme.green
+            )
         }
+
         if !profile.isConfigured {
-            return DoorStatusStyle(text: "待配置", icon: "slider.horizontal.3", color: Theme.amber)
+            return DoorStatusStyle(
+                text: "Not configured",
+                detail: profile.configurationIssue ?? "Address, token or door ID is missing",
+                icon: "exclamationmark.circle.fill",
+                dot: Theme.orange
+            )
         }
-        return DoorStatusStyle(text: "已配置", icon: "checkmark.circle.fill", color: tint)
+
+        return DoorStatusStyle(
+            text: "Ready",
+            detail: "Configured · tap refresh to read status",
+            icon: "checkmark.circle.fill",
+            dot: Theme.secondary
+        )
     }
 }

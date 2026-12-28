@@ -14,7 +14,7 @@ struct DoorMgrApp: App {
             ContentView()
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
-                .tint(Theme.accent)
+                .tint(.white)
         }
     }
 }

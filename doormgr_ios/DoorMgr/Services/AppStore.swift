@@ -100,8 +100,7 @@ final class AppStore: ObservableObject {
                 name: name,
                 baseURL: baseURL,
                 token: token,
-                doorID: doorID,
-                tint: .ocean
+                doorID: doorID
             )
         ]
     }
@@ -311,6 +310,13 @@ final class AppStore: ObservableObject {
                 statusErrors[id] = reason
                 checkingDoorIDs.remove(id)
             }
+        }
+    }
+
+    /// Refreshes every configured door card from the top-right header control.
+    func refreshAllStatuses() {
+        for profile in doors where profile.isConfigured {
+            refreshStatus(profile)
         }
     }
 

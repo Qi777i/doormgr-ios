@@ -11,26 +11,19 @@ struct DoorProfile: Identifiable, Codable, Equatable {
     var baseURL: String
     var token: String
     var doorID: String
-    var tint: GlassTint?
 
     init(
         id: UUID = UUID(),
         name: String,
         baseURL: String,
         token: String,
-        doorID: String,
-        tint: GlassTint = .ocean
+        doorID: String
     ) {
         self.id = id
         self.name = name
         self.baseURL = baseURL
         self.token = token
         self.doorID = doorID
-        self.tint = tint
-    }
-
-    var resolvedTint: GlassTint {
-        tint ?? .ocean
     }
 
     var displayName: String {
@@ -95,8 +88,7 @@ struct DoorProfile: Identifiable, Codable, Equatable {
             name: "1号门禁",
             baseURL: "",
             token: "demo-token-change-me",
-            doorID: "door-1",
-            tint: .ocean
+            doorID: "door-1"
         )
     }
 }

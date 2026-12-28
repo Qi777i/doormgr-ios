@@ -1,14 +1,14 @@
 name: DoorMgr
 options:
-  bundleIdPrefix: com.doormgr.shell
+  bundleIdPrefix: com.q7
   deploymentTarget:
-    iOS: "16.0"
-  xcodeVersion: "15.0"
+    iOS: "26.0"
+  xcodeVersion: "26.0"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
 schemes:
   DoorMgr:
     build:
@@ -29,11 +29,11 @@ targets:
     info:
       path: DoorMgr/Info.plist
       properties:
-        CFBundleDisplayName: Doors
+        CFBundleDisplayName: DoorMgr
         CFBundleName: DoorMgr
         CFBundlePackageType: APPL
-        CFBundleShortVersionString: "2.0.0"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "1"
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
@@ -45,7 +45,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.doormgr.shell
+        PRODUCT_BUNDLE_IDENTIFIER: com.q7.doormgr
         PRODUCT_NAME: DoorMgr
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
