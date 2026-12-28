@@ -1,61 +1,56 @@
-# Doors · DoorMgr iOS
+# DoorMgr · iOS 原生门禁
 
-> **项目公告 / v2.0.0 改版**
+> **项目公告 / V1.1 原生液态玻璃改版**
 >
-> 一个只做“开锁”的原生 iOS 门禁小工具：**首页是长方形液态玻璃门禁卡片列表，点进某一张卡片后，才出现开锁和辅助操作按钮。** 每个门禁都有自己独立的桥接地址、访问令牌、门禁 ID、名称与卡片色调。
+> 一个只做“开锁”的原生 iOS 门禁小工具。**纯黑背景 + iOS 26 系统原生 Liquid Glass + 白色文字与最小状态点**；首页是门禁列表，点进某个门禁后才出现开锁和辅助操作。
 >
 > - 仓库（Public）：<https://github.com/Qi777i/doormgr-ios>
-> - 液态玻璃设计参考：[bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)（React 19 + WebGL2，MIT）
-> - 平台：iPhone / iOS 16.0+ / 原生 SwiftUI
-> - Bundle ID：`com.doormgr.shell`，桌面显示名：`Doors`
-> - 当前版本：`2.0.0 (2)`
-> - 产物：GitHub Actions 自动构建的**未签名 IPA**，需要用自己的 Apple ID 重签安装
+> - 液态玻璃实现参考：本地拆包分析 `Awe_1.1.1.ipa`（`com.huami.awe`）
+> - 平台：iPhone / **iOS 26.0+** / 原生 SwiftUI
+> - Bundle ID：`com.q7.doormgr`，桌面显示名：`DoorMgr`
+> - 当前版本：`V1.1 (1)`，后续按 `V1.2 / V1.3 …` 小数点递增迭代
+> - 产物：GitHub Actions 在 **macOS 26 Intel + Xcode 26.6** 自动构建的**未签名 IPA**，需要用自己的 Apple ID 重签安装
 
 ---
 
-## 一、这次改版改了什么
+## 一、V1.1 改版重点
 
-1. **整个界面换成液态玻璃风格**
-   - 深色流动光晕背景；
-   - 所有卡片、按钮、输入框、日志行都使用半透明材质、有色玻璃染色、透镜式径向高光、亮边描边、顶部细高光、彩色外发光和阴影；
-   - 按钮和门禁卡片按压缩放带弹簧动画；
-   - 不再使用旧版“暗色实心大卡片 + 大圆开锁键”。
+1. **不再伪造液态玻璃**
+   - 删除上一版的 `ultraThinMaterial`、自绘渐变、彩色玻璃、发光阴影和假高光；
+   - 删除蓝紫/青/粉渐变背景与彩色卡片；
+   - 所有玻璃控件改用 iOS 26 SwiftUI 原生 `.glassEffect(.regular.interactive(), in: ...)`；
+   - 背景改为纯黑 `Color.black`，文字只用白色与灰白，控制按钮只用系统中性玻璃。
 
-2. **首页不再是开锁页**
-   - 首页只显示品牌标题、门禁数量摘要、**长方形门禁卡片列表**、添加门禁按钮、日志入口；
-   - 首页卡片上**没有开锁按钮**，点卡片进入门禁详情；
-   - 门禁卡片可以有很多张，向下滚动列表。
+2. **按 Awe 的写法实现**
+   - 拆包 `Awe_1.1.1.ipa` 后确认其二进制调用 `SwiftUI.glassEffect(_:in:)`、`Glass.regular.interactive()`、`GlassEffectContainer(spacing:content:)`、`GlassButtonStyle` / `GlassProminentButtonStyle`；
+   - 它最低系统为 iOS 26.0，不是 WebGL、不是 React、不是自绘 Material；
+   - 本项目直接使用同一套系统 API，并把最低系统提高到 **iOS 26.0**，由 Xcode 26 编译。
 
-3. **点进卡片后才出现操作按钮**
-   - 详情页主按钮：**开锁**（长方形玻璃按钮）；
-   - 辅助按钮组：**刷新状态、复制地址、门禁日志、编辑配置**；
-   - 顶部还有返回、编辑；
-   - 依然**没有“上锁”按钮**。
+3. **界面形态改成 Awe 式极简**
+   - 首页：左上圆形玻璃设置按钮，右上玻璃胶囊（刷新全部 + 日志），下面是巨大的白色 `Doors` 标题；
+   - 每个门禁是纯黑背景上的一行：左侧玻璃圆形锁图标、门禁名、绿色小圆点 + `Online` 状态、右侧灰色箭头；不再用彩色卡片包整行；
+   - 详情页：左上返回圆形玻璃，右上胶囊（刷新 + 编辑），大标题 + 状态，玻璃胶囊主按钮，2×2 玻璃操作块，连接信息为纯文本行；
+   - 设置/编辑/日志同样改为纯黑 + 系统玻璃 + 白色文字，删除了全部彩色色调选择器。
 
-4. **真正的多门禁**
-   - 每个门禁都是独立的 `DoorProfile`：`name / baseURL / token / doorID / tint`；
-   - 可添加、编辑、删除任意多个门禁；
-   - 不同门禁可以指向不同电脑/小主机/网关，也可以指向同一桥接下的不同门禁 ID；
-   - 开锁中、状态检测中、上次结果、状态快照、错误信息都按门禁独立保存。
+4. **保留多门禁与只开锁**
+   - 每个 `DoorProfile` 仍然独立保存 `name / baseURL / token / doorID`；
+   - 可添加、编辑、删除任意多个门禁；旧的 `tint` 字段会被解码器忽略，不影响旧配置；
+   - 首页没有开锁按钮，点门禁行进入详情后才出现 `Open Door`、`Refresh Status`、`Copy Address`、`Door Logs`、`Edit Config`；
+   - 仍然没有上锁按钮。
 
-5. **旧配置自动迁移**
-   - 如果你装过旧版并保存过全局 `bridgeURL / token / doorID / doorName`，新版首次启动会把它们迁移成第一张门禁卡片；
-   - 旧版日志没有 `profileID` 也能正常解码，会显示在“全部日志”里。
+5. **状态、通知、日志能力保留**
+   - 只读 `GET /api/doors/{id}` 状态读取与自动复锁后刷新；
+   - 开锁只发一次 `POST /api/doors/{id}/unlock`；
+   - 本地通知、触觉反馈、日志按门禁过滤/导出/清空、最多 500 条全部保留；
+   - 新增顶部 `arrow.up.arrow.down` 一键刷新所有已配置门禁状态。
 
-6. **状态检测与自动刷新**
-   - 新增只读的 `GET /api/doors/{id}` 状态读取；
-   - 进入详情页时会自动读一次状态；
-   - 开锁成功后，如果桥接返回 `relock_in_ms > 0`，会在预计复锁时间后自动再读一次状态（只读，不会下发起锁指令）；
-   - 失败或连接异常会明确显示原因。
+6. **构建链路升级**
+   - GitHub Actions 使用 `macos-26-intel` 与 `/Applications/Xcode_26.6.app`；
+   - XcodeGen 改为直接下载 2.49.1 官方 release 二进制，不再在 Intel 机器上用 Homebrew 从源码编译十几分钟；
+   - 源码镜像仍由 `Publish source tree` 自动从 bundle 展开到 `doormgr_ios/`。
 
-7. **日志升级**
-   - 每条日志记录时间、门禁名称、门禁 ID、成功/失败、详情、HTTP 状态、耗时、桥接主机（不含令牌）；
-   - 支持按门禁过滤、导出文本、清空全部或只清空某个门禁；
-   - 最多保留最近 500 条。
-
-8. **公告与文档重写**
-   - 就是你正在看的这份 README；
-   - 新增零依赖 Python 模拟桥接服务 `bridge/mock_bridge.py`，方便没有真实门锁的人直接体验 App。
+7. **模拟桥接保留**
+   - `bridge/mock_bridge.py` 仍为零依赖 Python 演示后端，支持 `door-1 / door-2 / door-3`、自动复锁、401/404/429。
 
 ---
 
@@ -65,16 +60,16 @@
 
 | 场景 | 怎么配置 |
 | --- | --- |
-| 同一台电脑上的多个门禁 ID | 多张卡片填**同一个地址、同一个令牌**，门禁 ID 分别填 `door-1`、`door-2`、`door-3` |
-| 宿舍门 + 实验室门，各有一套桥接 | 每张卡片填各自小主机的地址和令牌 |
+| 同一台电脑上的多个门禁 ID | 多行门禁填**同一个地址、同一个令牌**，门禁 ID 分别填 `door-1`、`door-2`、`door-3` |
+| 宿舍门 + 实验室门，各有一套桥接 | 每个门禁填各自小主机的地址和令牌 |
 | 家里不同房间 / 楼层的门禁控制器 | 每个控制器一张卡片，独立地址、令牌、ID |
 | 演示 / 测试 | 启动仓库里的 `mock_bridge.py`，填电脑局域网 IP 和 `demo-token-change-me` |
 | 以后接入真实门禁 | 把 Bridge 接到有授权的门禁控制器 API，或用 ESP32/继电器给原控制器一个开门干接点脉冲 |
 
 ### 2.2 具体功能清单
 
-- **多门禁卡片列表**：名称、桥接主机、门禁 ID、当前状态、卡片色调。
-- **新增门禁**：名称（留空自动命名“门禁 N”）、地址、令牌、门禁 ID、5 种玻璃色调。
+- **多门禁列表**：纯黑背景，每行显示玻璃圆形锁图标、名称、状态点与状态文字。
+- **新增门禁**：名称（留空自动命名 `Door N`）、地址、令牌、门禁 ID；不再选择卡片色调。
 - **编辑/删除门禁**：管理页点一行编辑，右侧垃圾桶删除；删除只删配置，保留日志。
 - **开锁**：只发送一次 `POST /api/doors/{id}/unlock`，请求体 `{"source":"ios"}`。
 - **刷新状态**：只读 `GET /api/doors/{id}`，显示在线/离线、已上锁/已消磁。
@@ -89,16 +84,14 @@
 
 | 标签 | 含义 |
 | --- | --- |
-| `正在开锁…` | 本门禁的开锁请求正在发送 |
-| `检测中…` | 正在读取状态 |
-| `上次失败` | 该门禁最近一次开锁失败，详情页有原因 |
-| `状态未知` | 状态读取失败，详情页“连接信息”里有错误信息 |
-| `离线` | 桥接返回 `online: false` |
-| `已消磁` | 桥接返回 `locked: false`（磁力锁已释放） |
-| `已上锁` | 桥接返回 `locked: true`（磁吸已恢复） |
-| `刚刚已开锁` | 开锁成功但暂未拿到状态快照 |
-| `待配置` | 地址、令牌或门禁 ID 没填完整，开锁按钮会被禁用 |
-| `已配置` | 配置完整、待命，但尚未读取过状态 |
+| `Opening…` | 本门禁的开锁请求正在发送（橙点） |
+| `Checking…` | 正在读取状态（灰点） |
+| `Failed` | 该门禁最近一次开锁失败，详情页有原因（红点） |
+| `Offline` | 桥接返回 `online: false` 或状态读取失败（红点） |
+| `Unlocked` | 桥接返回 `locked: false`（磁力锁已释放，绿点） |
+| `Online` | 桥接返回 `locked: true` 或在线（绿点） |
+| `Not configured` | 地址、令牌或门禁 ID 没填完整，开锁按钮会被禁用（橙点） |
+| `Ready` | 配置完整、尚未读取过状态（灰点） |
 
 > “已上锁 / 已消磁”只来自桥接/控制器返回的状态，App 不会凭空猜硬件状态。模拟后端默认 5 秒后自动恢复 `locked: true`。
 
@@ -112,78 +105,100 @@
 - **不是云端远程门禁系统**。没有账号、服务器、推送后台、iCloud 同步。手机不在桥接局域网时，需自己用 Tailscale/WireGuard 等 VPN 接入，并且 App 里填的地址要能实际访问到；不要把桥接端口直接暴露公网。
 - **不提供后台自动开锁、离线队列、定时任务**。开锁只在用户点按钮时发生一次；离开 App 后不会主动发开锁请求。
 - **没有 NFC、RFID、二维码、人脸、Apple Wallet、Widget、Live Activity、Apple Watch、Siri 快捷指令**。
-- **不是 Android / Web / 桌面 App**。这是 iPhone（`TARGETED_DEVICE_FAMILY=1`）竖屏原生 SwiftUI 工程，最低 iOS 16。
+- **不是 Android / Web / 桌面 App**。这是 iPhone（`TARGETED_DEVICE_FAMILY=1`）竖屏原生 SwiftUI 工程，最低 **iOS 26.0**；原生玻璃 API 在旧系统上不存在。
 - **未签名 IPA 不能直接安装**。仓库没有你的 Apple 签名证书，Actions 只能产出未签名包；需要 Sideloadly、AltStore 等工具用你自己的 Apple ID 重签。
 - **令牌不是存进 Keychain**。当前存在 App 沙盒的 `UserDefaults` 偏好设置里（JSON 编码），没有加密/钥匙串保护。不要在共享、越狱或被他人控制的高风险设备上保存生产级密钥；个人演示 / 可信局域网够用，正式安全场景应改成 Keychain + HTTPS + 更强的密钥管理。
 - **不是经过安全审计的商业产品**。README 里的限制是真实限制，不构成任何安全保证。
 
 ---
 
-## 四、液态玻璃 UI 设计说明
+## 四、原生液态玻璃实现（以 Awe 1.1.1 为准）
 
-### 4.1 参考仓库
+### 4.1 Awe 拆包结论
 
-- 仓库：[bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)
-- 文档：<https://liquidglass.onemorethink.dev>
-- 许可：MIT
-- 技术栈：React 19、Tailwind CSS v4、WebGL2 折射透镜 + 弹簧物理
-- 组件：`GlassButton`、`GlassCard`、`GlassButtonGroup`、`GlassTabs`、`GlassActionButton`、`GlassSlideToConfirm`、`GlassBadge`、`GlassToaster` 等
+对 `Awe_1.1.1.ipa`（Bundle ID `com.huami.awe`，版本 1.1.1）的解包结果：
 
-它是 **React + WebGL2** 的 Web 组件库，不能直接放进原生 SwiftUI 工程。本项目没有引入 WebView、React、npm 或 WebGL；而是把它“半透明玻璃体、透镜高光、亮边、按压回弹、药丸/大圆角控件、分组操作”的设计语言，用原生 SwiftUI 重新实现。参考项目为 MIT，本项目未拷贝其源代码，仅是设计参考与致谢。
+- 原生 SwiftUI App，最低系统 `MinimumOSVersion = 26.0`；
+- 编译信息：`DTPlatformVersion = 27.2`、`DTXcode = 2720`、`DTSDKName = iphoneos27.2`；
+- 二进制包含 `SwiftUI.glassEffect(_:in:)`、`Glass.regular`、`Glass.interactive()`、`GlassEffectContainer(spacing:content:)`、`GlassButtonStyle`、`GlassProminentButtonStyle`；
+- 玻璃形状主要是 `Capsule`、`Circle` 与 `RoundedRectangle`；
+- 未发现自绘 WebGL、fake `Material` 或渐变玻璃组件；
+- 视觉语言：纯黑背景、白色文字、系统中性玻璃、极少的绿色/红色状态色。
 
-### 4.2 原生 SwiftUI 的对应实现
+**以后做这个项目，UI 只能按这条路线：**
 
-| 参考仓库概念 | 本项目实现 | 位置 |
-| --- | --- | --- |
-| `GlassCard` / `GlassButton` 的玻璃体 | `.liquidGlass(radius:tint:prominence:)` 修饰器 | `Theme.swift` |
-| 玻璃透明材质 | `RoundedRectangle.fill(.ultraThinMaterial)` | `LiquidGlassSurface` |
-| 玻璃染色与透镜亮部 | 色调渐变 + 顶部径向白色高光 | `LiquidGlassSurface` |
-| 玻璃边缘折射亮线 | 外圈渐变描边 + 内圈细描边 + 顶部胶囊高光 | `LiquidGlassRim` |
-| `GlassButton` 按压缩放 | `GlassPressStyle`：按压缩放至 0.965、亮度提高、弹簧回弹 | `Theme.swift` |
-| `GlassActionButton` 的异步状态 | 开锁按钮：空闲 / 发送中 `ProgressView` / 成功后结果横幅 | `DoorDetailView.swift` |
-| `GlassButtonGroup` | 详情页 2×2 玻璃操作按钮组 | `DoorDetailView.swift` |
-| `GlassBadge` | `GlassBadge` 胶囊状态标签 | `Theme.swift` |
-| `GlassToaster` 风格反馈 | 详情页成功/失败玻璃结果横幅 + 系统通知 | `DoorDetailView.swift` |
-| 会流动的背景 | `LiquidBackground`：三团缓慢漂移的模糊色光 + 顶部径向光 | `Theme.swift` |
+```swift
+// 圆形图标按钮
+Image(systemName: "slider.horizontal.3")
+    .frame(width: 48, height: 48)
+    .glassEffect(.regular.interactive(), in: Circle())
 
-### 4.3 视觉细节
+// 胶囊分组按钮
+HStack(spacing: 0) { /* icon buttons */ }
+    .glassEffect(.regular.interactive(), in: Capsule())
 
-- **背景**：深海军蓝到近黑的渐变，叠加海蓝、紫、薄荷三团模糊光斑，13 秒往返漂移；开启“减少动态效果”时不动。
-- **玻璃卡片**：`ultraThinMaterial` 半透明模糊 + 5%～34% 着色渐变 + 左上角径向白高光 + 外发光 + 黑色投影。
-- **边缘**：左上亮白、右下带门禁色调的渐变描边；内圈反光；顶部一条两端渐隐的细亮线，模拟液态玻璃边缘折射。
-- **门禁色调**：海蓝 / 星紫 / 薄荷 / 琥珀 / 玫瑰，每张卡片可独立选择，按钮、徽章、进度和图标都跟随该门禁色调。
-- **首页门禁卡片**：横向长方形大圆角卡片，左侧玻璃锁图标、名称与主机，右侧玻璃圆形箭头；右上角背景有半透圆形“透镜/气泡”装饰；底部状态徽章 + 门禁 ID。整张卡片可点，带弹簧缩放。
-- **详情页**：顶部玻璃返回/编辑按钮；大玻璃 Hero 卡片；结果横幅；长方形主开锁按钮；2×2 辅助操作玻璃块；连接信息玻璃卡片。
-- **管理/编辑/日志**：全部使用同一套背景、玻璃面板、胶囊按钮与状态徽章，没有遗留旧版实心深色 Form/List 风格。
+// 自定义大按钮（原生交互玻璃）
+Button { ... } label: { /* content */ }
+    .buttonStyle(.plain)
+    .glassEffect(.regular.interactive(), in: Capsule())
+```
+
+### 4.2 V1.1 的落地方式
+
+| 区域 | 实现 |
+| --- | --- |
+| 背景 | `Color.black.ignoresSafeArea()`，没有任何渐变、光晕或流动色块 |
+| 顶部左按钮 | 48×48 圆形原生玻璃 + 白色 SF Symbol |
+| 顶部右操作 | 两个无填充按钮放在同一个胶囊玻璃里，`.glassEffect(.regular.interactive(), in: Capsule())` |
+| 门禁图标 | 48×48 圆形玻璃，内部白色 `lock.fill`；整行不包卡片 |
+| 主操作按钮 | 全宽胶囊原生交互玻璃；开锁中显示白色 `ProgressView` |
+| 次操作按钮 | 2×2 布局，每块为 `RoundedRectangle(cornerRadius: 24)` 原生玻璃 |
+| 输入框 | 原生玻璃圆角容器 + 透明 `TextField` / `SecureField` |
+| 结果/错误 | 原生玻璃圆角容器，仅图标使用绿色/红色，文字保持白色/灰白 |
+| 管理/日志 | 纯黑列表、玻璃圆形图标、白色标题、灰白次要信息、细分隔线 |
+| 状态色 | 只保留 7px 小圆点和少量图标颜色：绿=在线/已开锁，红=失败/离线，橙=进行中/未配置 |
+
+### 4.3 明确禁止再出现的旧实现
+
+- 不再使用 `ultraThinMaterial`、`thinMaterial`、`regularMaterial` 冒充系统玻璃；
+- 不再自绘多层渐变、白色描边、径向高光、彩色外发光或彩色阴影；
+- 不再使用蓝紫/青/粉渐变背景；
+- 不再提供“卡片色调 / 5 种玻璃颜色”选择器；
+- 不再使用 `.design(.rounded)` 的圆体标题；标题使用系统 SF Pro 粗体；
+- 不再使用整张着色卡片包住门禁行/日志行。
+
+### 4.4 版本与系统要求
+
+- `project.yml`：`deploymentTarget.iOS = 26.0`，`IPHONEOS_DEPLOYMENT_TARGET = 26.0`；
+- 构建 runner：`macos-26-intel`；
+- Xcode：`/Applications/Xcode_26.6.app`；
+- XcodeGen：官方 release `2.49.1` 预编译包。
 
 ---
 
 ## 五、界面结构与操作流程
 
 ```text
-首页“我的门禁”（长方形玻璃门禁卡片列表）
-│
-├─ 右上角：日志（时钟） / 门禁管理（滑杆）
-├─ 摘要：N 个门禁 · M 个已配置
-├─ 门禁卡片 1（名称 / 主机 / 状态 / 门禁 ID）
-├─ 门禁卡片 2
-├─ 门禁卡片 3 …
-├─ 添加门禁
-└─ 开锁日志入口
+首页（纯黑）
+├─ 顶部左：圆形玻璃设置按钮（slider.horizontal.3）
+├─ 顶部右：胶囊玻璃（arrow.up.arrow.down + 日志时钟）
+├─ 大标题：Doors（系统 SF Pro 粗体，白色）
+├─ 门禁行 1：玻璃圆形锁图标 / 名称 / 状态点+状态文字 / 灰色箭头
+├─ 门禁行 2 …
+└─ Add Door 行：玻璃圆形加号 / 名称 / 副标题
         │
-        ▼ 点任意一张门禁卡片
-门禁详情页
-│
-├─ 顶部：返回 / 门禁详情 / 编辑
-├─ Hero 玻璃卡：名称、地址主机、门禁 ID、令牌状态、当前状态
-├─ 结果横幅（最近一次开锁成功/失败与原因）
-├─ 主按钮：开锁（发送一次 POST …/unlock）
-├─ 辅助按钮组：
-│   ├─ 刷新状态（GET …/doors/{id}，只读）
-│   ├─ 复制地址（只复制 baseURL，不含 token）
-│   ├─ 门禁日志（带 filterDoorID 的日志页）
-│   └─ 编辑配置（打开该门禁的编辑表单）
-├─ 连接信息卡：地址 / 门禁 ID / 令牌掩码 / 最近检测时间 / 状态错误
+        ▼ 点任意一行
+门禁详情页（纯黑）
+├─ 顶部左：圆形玻璃返回；顶部右：胶囊玻璃（刷新 + 编辑）
+├─ 大标题 + 状态点/状态文字 + 状态详情
+├─ 结果横幅（原生玻璃圆角，仅图标带状态色）
+├─ 主按钮：Open Door（原生交互玻璃胶囊）
+├─ 2×2 辅助操作块（原生玻璃圆角）：
+│   ├─ Refresh Status
+│   ├─ Copy Address
+│   ├─ Door Logs
+│   └─ Edit Config
+├─ CONNECTION 纯文本信息（地址 / 门禁 ID / 令牌掩码 / 最近检测 / 错误）
 └─ 底部说明
 ```
 
@@ -204,7 +219,6 @@ struct DoorProfile: Identifiable, Codable, Equatable {
     var baseURL: String    // 独立桥接地址，例如 http://192.168.1.20:8787
     var token: String      // 独立 Bearer 令牌
     var doorID: String     // 独立门禁 ID，例如 door-1
-    var tint: GlassTint?   // 卡片色调
 }
 ```
 
@@ -218,7 +232,7 @@ struct DoorProfile: Identifiable, Codable, Equatable {
 - 桥接地址：空（需要你填）
 - 访问令牌：`demo-token-change-me`
 - 门禁 ID：`door-1`
-- 色调：海蓝
+- 状态：尚未检测时为 `Ready`，刷新成功后显示 `Online`
 
 在地址没填之前，卡片显示“待配置”，详情页会给出提示并禁用开锁按钮。
 
@@ -229,14 +243,13 @@ struct DoorProfile: Identifiable, Codable, Equatable {
 3. 填桥接地址，例如 `http://192.168.31.88:8787`。
 4. 填访问令牌，例如演示令牌 `demo-token-change-me`。
 5. 填门禁 ID，例如 `door-1` / `door-2` / `door-3`。
-6. 选卡片色调。
-7. 点 **添加这张门禁卡片**。
-8. 回首页就能看到新卡片；点进去再开锁。
+6. 点 **Add Door / Save Changes**。
+7. 回首页就能看到新的一行；点进去再开锁。
 
 ### 6.4 同一个地址下多个门禁 vs 多个地址
 
 - **同一个桥接、不同门禁 ID**：地址/令牌相同，门禁 ID 不同。例如 `door-1`、`door-2` 都指向 `http://192.168.31.88:8787`。
-- **不同桥接/不同电脑**：每张卡片填各自的地址与令牌；手机需能访问到那个地址。
+- **不同桥接/不同电脑**：每个门禁填各自的地址与令牌；手机需能访问到那个地址。
 - **改某个门禁的配置不会影响其它门禁**；编辑保存后会清空该门禁旧的快照/错误/结果，避免旧地址的状态误显示。
 
 ### 6.5 删除
@@ -439,7 +452,7 @@ GitHub Actions 的 `Build Doors IPA` 运动会产出未签名包。下载并解�
 4. 填写你自己的 Apple ID（免费账号即可，不需要付费开发者账号）。
 5. 点 Start，输入 Apple ID 密码 / 双重认证验证码，等待签名安装完成。
 6. 在 iPhone `设置 → 通用 → VPN 与设备管理` 里信任你的开发者证书。
-7. iOS 16 及以上如提示开发者模式，到 `设置 → 隐私与安全性 → 开发者模式` 打开并按提示重启。
+7. iOS 26 及以上如提示开发者模式，到 `设置 → 隐私与安全性 → 开发者模式` 打开并按提示重启。
 8. 免费 Apple ID 签名通常 **7 天过期**，到期后需要重新签名安装；可用 AltStore / SideStore 续签。
 
 ### 9.2 安装后第一次打开
@@ -482,13 +495,13 @@ doormgr-ios/
     │   │   ├── DoorService.swift     # unlock + 只读状态请求 + 错误映射
     │   │   └── AppStore.swift        # 多门禁、状态、日志、通知、迁移
     │   ├── Views/
-    │   │   ├── Theme.swift           # 色调、流动背景、玻璃材质/描边/按压、徽章
-    │   │   ├── ContentView.swift     # 首页：长方形玻璃卡片列表
-    │   │   ├── DoorDetailView.swift  # 详情：开锁 + 辅助按钮组
-    │   │   ├── DoorEditorView.swift  # 添加/编辑门禁
-    │   │   ├── DoorStatusPresentation.swift # 状态标签映射
-    │   │   ├── SettingsView.swift    # 门禁管理列表
-    │   │   └── LogsView.swift        # 日志页（全部/按门禁）
+    │   │   ├── Theme.swift           # 纯黑/白色主题 + 原生玻璃实现说明 + 按压反馈
+    │   │   ├── ContentView.swift     # 首页：纯黑列表 + 系统玻璃图标/顶部胶囊
+    │   │   ├── DoorDetailView.swift  # 详情：原生玻璃胶囊主按钮 + 2×2 操作块
+    │   │   ├── DoorEditorView.swift  # 添加/编辑：原生玻璃输入槽 + 胶囊保存
+    │   │   ├── DoorStatusPresentation.swift # 状态文字/状态点映射
+    │   │   ├── SettingsView.swift    # 门禁管理：黑底行 + 玻璃圆形图标
+    │   │   └── LogsView.swift        # 日志：黑底行 + 玻璃圆形状态图标
     │   └── Resources/Assets.xcassets # App 图标
     └── bridge/mock_bridge.py         # 零依赖模拟桥接服务
 ```
@@ -497,7 +510,7 @@ doormgr-ios/
 >
 > 本地开发目录和 bundle 内根目录相同，因此本地 `doormgr_ios/README.md` 与仓库根 `README.md` 内容一致。
 
-### 10.2 本地构建（需要 macOS + Xcode）
+### 10.2 本地构建（需要 macOS 26 + Xcode 26）
 
 ```bash
 cd doormgr_ios
@@ -531,12 +544,13 @@ xcodebuild \
 1. `actions/checkout@v4` 取仓库；
 2. 解压 `doormgr-ios-bundle.zip` 到 `project/`；
 3. 校验 `project/project.yml` 与 `project/DoorMgr/DoorMgrApp.swift` 存在；
-4. `brew install xcodegen`；
-5. `xcodegen generate --spec project.yml`；
-6. `xcodebuild` 对 `iphoneos` 做 Release 无签名构建；
-7. 找 `Release-iphoneos/*.app`，放进 `Payload/`，`zip` 成 `DoorMgr-unsigned.ipa`，生成 `.sha256`；
-8. 上传 artifact `DoorMgr-unsigned-ipa`（保留 30 天）；
-9. 失败时上传 `DoorMgr-build-log`。
+4. 在 `macos-26-intel` 上选择 `/Applications/Xcode_26.6.app`；
+5. 下载 XcodeGen 2.49.1 官方预编译 release zip 并安装到 `/usr/local`；
+6. `xcodegen generate --spec project.yml`；
+7. `xcodebuild` 使用 iOS 26 SDK 对 `iphoneos` 做 Release 无签名构建；
+8. 找 `Release-iphoneos/*.app`，放进 `Payload/`，`zip` 成 `DoorMgr-unsigned.ipa`，生成 `.sha256`；
+9. 上传 artifact `DoorMgr-unsigned-ipa`（保留 30 天）；
+10. 失败时上传 `DoorMgr-build-log`。
 
 触发方式：
 
@@ -630,22 +644,22 @@ App 点一次“开锁”只发一次 HTTP 请求；**延时和自动复锁必�
 ## 十四、常见问题（FAQ）
 
 **Q1：为什么首页没有开锁按钮？**
-A：这是 v2.0.0 的刻意设计。首页负责选门禁，卡片只是长方形玻璃入口；点进去才出现该门禁的操作按钮。这样可管理很多门禁，也减少误触。
+A：这是刻意设计。首页负责选门禁，门禁行只是入口；点进去才出现该门禁的操作按钮。这样可管理很多门禁，也减少误触。
 
 **Q2：怎么添加第二个门禁地址？**
-A：首页或门禁管理页点“添加门禁”，在编辑页填另一个地址、令牌、门禁 ID 和名称，保存即可。每张卡片互相独立。
+A：首页或门禁管理页点 `Add Door`，在编辑页填另一个地址、令牌、门禁 ID 和名称，保存即可。每个门禁互相独立。
 
-**Q3：同一个电脑后端有 `door-1`、`door-2`、`door-3`，要建三张卡片吗？**
-A：对。三张卡片填相同地址和令牌、不同门禁 ID；也可以只建你用得到的门禁。
+**Q3：同一个电脑后端有 `door-1`、`door-2`、`door-3`，要建三个门禁吗？**
+A：对。三个门禁填相同地址和令牌、不同门禁 ID；也可以只建你用得到的门禁。
 
 **Q4：为什么没有上锁按钮？**
 A：你的磁力锁是断电消磁、由门禁控制器/继电器定时恢复供电重新磁吸，液压闭门器负责关门；App 只负责发起一次消磁脉冲。没有上锁按钮是产品边界，不是遗漏。
 
-**Q5：点开锁后通知收到了，但 App 显示“状态未知”？**
-A：开锁 POST 成功、随后的自动 GET 状态可能失败（桥接临时断开/令牌失效/超时）。看详情页“连接信息”里的“状态读取失败”原因，点“刷新状态”重试。
+**Q5：点开锁后通知收到了，但 App 显示 `Offline`？**
+A：开锁 POST 成功、随后的自动 GET 状态可能失败（桥接临时断开/令牌失效/超时）。看详情页 `CONNECTION` 里的错误原因，点 `Refresh Status` 重试。
 
-**Q6：为什么显示“已消磁”过几秒又变“已上锁”？**
-A：正常。自动复锁后 App 在 `relock_in_ms + 450ms` 后读取状态并刷新。也可以手动点“刷新状态”立刻看最新状态。
+**Q6：为什么显示 `Unlocked` 过几秒又变 `Online`？**
+A：正常。自动复锁后 App 在 `relock_in_ms + 450ms` 后读取状态并刷新。也可以手动点 `Refresh Status` 立刻看最新状态。
 
 **Q7：提示“无法连接桥接服务”怎么办？**
 A：确认电脑/小主机开着、mock_bridge 正在运行、手机和电脑同 Wi‑Fi、地址 IP 和端口正确、Windows 防火墙允许专用网络入站、手机浏览器能打开 `/api/health`。
@@ -654,7 +668,7 @@ A：确认电脑/小主机开着、mock_bridge 正在运行、手机和电脑同
 A：401=令牌不一致；404=门禁 ID 不存在；429=同一门禁 1 秒内点太快，稍等再点；503=桥接报告门禁离线。错误原因会显示在结果横幅和日志里。
 
 **Q9：App 能在外网远程开锁吗？**
-A：它只访问你在卡片里填的地址。若该地址经 VPN/Tailscale 可达，就能；直接填公网端口也可以但**非常不推荐**，因为没有内置 HTTPS/防重放，明文令牌会暴露。本 App 不是云服务。
+A：它只访问你在门禁配置里填的地址。若该地址经 VPN/Tailscale 可达，就能；直接填公网端口也可以但**非常不推荐**，因为没有内置 HTTPS/防重放，明文令牌会暴露。本 App 不是云服务。
 
 **Q10：IPA 安装时提示未签名 / 无法验证？**
 A：Actions 产物是 unsigned。用 Sideloadly/AltStore 以你的 Apple ID 重签；免费账号 7 天过期。
@@ -665,11 +679,11 @@ A：不。这是自用/演示/授权的原生壳工程，没有上架。App Stor
 **Q12：支持 iPad / 横屏 / Android 吗？**
 A：当前工程只面向 iPhone 竖屏（`TARGETED_DEVICE_FAMILY=1`、仅 Portrait）。想支持其它平台需自己改 `project.yml` 和布局。
 
-**Q13：状态颜色/按钮为什么随卡片变？**
-A：每个 `DoorProfile` 可选海蓝/星紫/薄荷/琥珀/玫瑰，卡片、按钮、徽章、外发光跟随 `GlassTint`。
+**Q13：为什么现在没有卡片颜色和渐变背景？**
+A：V1.1 按 Awe 的原生系统玻璃重做，只保留纯黑背景、白色文字、中性系统玻璃和极小的状态点颜色。旧的 `tint` 字段已从模型删除，但旧 JSON 中多余的 `tint` 会被自动忽略。
 
-**Q14：液态玻璃是用了参考仓库的代码吗？**
-A：没有直接引用 React/WebGL 代码。参考仓库是 Web 组件库，本项目用 SwiftUI 原生重新实现同类材质和交互；README 已注明参考与 MIT。若你愿意，也可以把参考项目的 `GlassTint` 式配色/更多组件继续移植过来。
+**Q14：现在的液态玻璃是什么实现？**
+A：iOS 26 SwiftUI 原生 `.glassEffect(.regular.interactive(), in: ...)`，不是 `ultraThinMaterial`，不是 WebGL，也不是自绘渐变。参考对象是本地 `Awe_1.1.1.ipa`；拆包确认它使用 `glassEffect`、`Glass.regular.interactive()`、`GlassEffectContainer`，最低 iOS 26。
 
 ---
 
@@ -688,10 +702,11 @@ A：没有直接引用 React/WebGL 代码。参考仓库是 Web 组件库，本�
 
 ## 十六、致谢与许可
 
-- 液态玻璃设计语言参考：[bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)（MIT）。
-- 本项目为原生 SwiftUI 实现；本仓库自身暂未额外附加 LICENSE 文件，若需再分发/商用请先与仓库所有者确认，并遵守参考项目 MIT 条款。
+- 液态玻璃实现参考：用户提供的本地 `Awe_1.1.1.ipa`（`com.huami.awe`）拆包分析；确认使用 iOS 26 SwiftUI 原生 Liquid Glass API。
+- 早期版本曾参考 [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) 的 WebGL 设计概念，但 V1.1 已完全移除相关自绘方案，不再使用其代码或视觉配色。
+- 本项目为原生 SwiftUI 实现；本仓库自身暂未额外附加 LICENSE 文件，若需再分发/商用请先与仓库所有者确认。
 - 图标使用 SF Symbols；模拟桥接只用 Python 标准库。
 
 ---
 
-**一句话：首页选门禁卡片 → 点进去 → 点“开锁”；多个门禁多个地址，全部液态玻璃，只开锁不上锁。**
+**一句话：纯黑背景、系统原生液态玻璃、首页选门禁 → 点进去 → 点 Open Door；多个门禁多个地址，只开锁不上锁。**
